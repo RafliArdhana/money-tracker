@@ -118,7 +118,7 @@ label{display:block;font-size:12px;color:var(--mute);margin:12px 0 6px;font-weig
         <div class="mtitle" id="mtitle">-</div>
         <button class="icon" id="next" aria-label="Bulan berikutnya">&#8250;</button>
       </div>
-      <button class="sync" id="sync" style="border:0;background:none" aria-label="Sinkronkan sekarang"><span class="dot busy" id="dot"></span><span id="synctxt">Memuat...</span></button>
+      <button class="sync" id="sync" style="border:0;background:none" aria-label="Sinkronkan sekarang"><span class="dot busy" id="dot"></span><span id="synctxt">Tersimpan di HP</span></button>
     </div>
   </header>
 
@@ -144,6 +144,10 @@ label{display:block;font-size:12px;color:var(--mute);margin:12px 0 6px;font-weig
     </section>
     <section class="card"><div class="lbl" style="font-size:12px;color:var(--mute);font-weight:600">PER BULAN (ketuk untuk membuka)</div><div class="bars" id="bars"></div></section>
     <section class="card"><div class="lbl" style="font-size:12px;color:var(--mute);font-weight:600">PER KATEGORI SETAHUN</div><div class="cats" id="ycats"></div></section>
+    <section class="card"><div class="lbl" style="font-size:12px;color:var(--mute);font-weight:600">CADANGAN DATA</div>
+      <p style="color:var(--mute);font-size:13px;margin:8px 0 12px">Data tersimpan di HP ini saja. Simpan cadangan secara berkala agar aman jika data browser terhapus.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="clear" id="bkExp">Ekspor cadangan</button><button class="clear" id="bkImp">Impor cadangan</button></div>
+      <input type="file" id="bkFile" accept=".txt" class="hide"></section>
   </main>
 </div>
 
@@ -153,13 +157,6 @@ label{display:block;font-size:12px;color:var(--mute);margin:12px 0 6px;font-weig
   <button id="tabTahun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Setahun</button>
 </div></nav>
 
-<div class="gate hide" id="gate"><div class="gbox">
-  <h2>Money Tracker</h2>
-  <p id="gmsg">Masuk dengan akun Google pemilik sheet agar catatan tersinkron.</p>
-  <div id="gcid" class="hide"><label for="gcidIn">Google OAuth Client ID</label><input class="inp" id="gcidIn" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></div>
-  <button class="btn pri" id="gbtn" style="width:100%;margin-top:14px">Masuk dengan Google</button>
-  <p id="gerr" style="color:var(--danger);font-size:13px"></p>
-</div></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true">
   <div class="grab"></div>
@@ -181,9 +178,7 @@ label{display:block;font-size:12px;color:var(--mute);margin:12px 0 6px;font-weig
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js"></script>
 <script src="sheets.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function(){
 var COLORS={Jajan:'#E58A2B',Makan:'#D9534F',Bensin:'#2F80C9',Belanja:'#E0B22D',Hiburan:'#8A5BC7',Urgent:'#C2327D',Keluarga:'#1F9E78',Investasi:'#5C6B73'};
@@ -251,7 +246,7 @@ function renderBulan(){
   $('clear').classList.toggle('hide',!S.cat);
   $('listTitle').textContent=S.cat?('Transaksi · '+S.cat):'Transaksi';
   var shown=S.cat?rows.filter(function(r){return r.jenis===S.cat}):rows;
-  if(!shown.length){$('list').innerHTML='<div class="empty">Belum ada catatan di bulan ini.<br>Ketuk <b>+ Catat</b> untuk mulai.'+(S.rows.length?'':'<br><br><button class="clear" id="imp">Impor data awal (file seed.txt)</button><input type="file" id="impf" accept=".txt" class="hide">')+'</div>';var ib=$('imp');if(ib){ib.onclick=function(){$('impf').click()};$('impf').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){MT_API.importSeed(String(rd.result)).then(function(n){toast(n+' transaksi diimpor');load(false)}).catch(function(e){toast(e.message)})};rd.readAsText(f)}};return}
+  if(!shown.length){$('list').innerHTML='<div class="empty">Belum ada catatan di bulan ini.<br>Ketuk <b>+ Catat</b> untuk mulai.'+(S.rows.length?'':'<br><br><button class="clear" id="imp">Impor data awal (file .txt)</button><input type="file" id="impf" accept=".txt" class="hide">')+'</div>';var ib=$('imp');if(ib){ib.onclick=function(){$('impf').click()};$('impf').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){MT_API.importSeed(String(rd.result)).then(function(n){toast(n+' transaksi diimpor');load(false)}).catch(function(e){toast(e.message)})};rd.readAsText(f)}};return}
   var groups={},order=[];
   shown.forEach(function(r,i){r._i=i;if(!groups[r.tanggal]){groups[r.tanggal]=[];order.push(r.tanggal)}groups[r.tanggal].push(r)});
   order.sort(function(a,b){return a<b?1:-1});
@@ -290,7 +285,7 @@ function load(silent){
   }).catch(function(e){S.busy--;setSync('err','Offline · '+(S.pending.length?S.pending.length+' menunggu':'tersimpan lokal'));if(!silent)toast(e.message)});
   function apply(d){
     S.rows=d.rows;S.kategori=d.kategori;S.loaded=true;cacheSave();
-    var t=new Date();setSync('ok','Tersinkron '+pad(t.getHours())+':'+pad(t.getMinutes()));
+    setSync('ok','Tersimpan di HP');
     render();
   }
 }
@@ -304,7 +299,7 @@ function flush(){
     });
   },Promise.resolve());
 }
-function queue(item){S.pending.push(item);cacheSave();setSync('busy','Mengirim...');flush().then(function(){return load(true)}).then(function(){toast('Tersimpan di Sheets')}).catch(function(e){setSync('err','Belum terkirim · '+S.pending.length+' menunggu');toast('Belum terkirim, akan dicoba lagi')})}
+function queue(item){S.pending.push(item);cacheSave();setSync('busy','Mengirim...');flush().then(function(){return load(true)}).then(function(){toast('Tersimpan')}).catch(function(e){setSync('err','Belum terkirim · '+S.pending.length+' menunggu');toast('Belum terkirim, akan dicoba lagi')})}
 
 /* ---------- form ---------- */
 function openSheet(row){
@@ -398,24 +393,19 @@ var now=new Date();S.y=now.getFullYear();S.m=now.getMonth();
 cacheLoad();
 if(S.rows.length){S.loaded=true}
 render();
-function showGate(msg){
-  $('gate').classList.remove('hide');
-  $('gerr').textContent=msg||'';
-  $('gcid').classList.toggle('hide',!!MT_API.clientId());
+function importFile(file){
+  var rd=new FileReader();rd.onload=function(){MT_API.importSeed(String(rd.result)).then(function(n){toast(n+' transaksi diimpor');load(false)}).catch(function(e){toast(e.message)})};rd.readAsText(file);
 }
-function startSync(){$('gate').classList.add('hide');load(false)}
-$('gbtn').onclick=function(){
-  var v=$('gcidIn').value.trim();
-  if(!MT_API.clientId()){if(!v){$('gerr').textContent='Isi Client ID dulu';return}MT_API.setClientId(v)}
-  MT_API.signIn(false).then(startSync).catch(function(e){showGate(e.message)});
+$('bkImp').onclick=function(){$('bkFile').click()};
+$('bkFile').onchange=function(){if(this.files[0])importFile(this.files[0]);this.value=''};
+$('bkExp').onclick=function(){
+  if(!MT_API.count()){toast('Belum ada data');return}
+  var blob=new Blob([MT_API.exportText()],{type:'text/plain'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='money-tracker-cadangan-'+todayStr()+'.txt';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);toast('Cadangan diunduh');
 };
-function boot(tries){
-  if(!window.google||!google.accounts){if(tries>0)return setTimeout(function(){boot(tries-1)},300);setSync('err','Offline');if(!S.rows.length)showGate('Tidak bisa memuat layanan Google. Periksa koneksi.');return}
-  if(!MT_API.clientId()){showGate();return}
-  if(MT_API.hasSession()){if(MT_API.signedIn()){startSync()}else{setSync('err','Ketuk layar untuk sinkron');var once=function(){document.removeEventListener('pointerdown',once,true);setSync('busy','Menyinkronkan...');MT_API.signIn(true).then(startSync).catch(function(){showGate('Ketuk masuk untuk melanjutkan.')})};document.addEventListener('pointerdown',once,true)}}
-  else showGate();
-}
-boot(20);
+MT_API.persist();
+load(true);
 window.__S=S;
 })();
 if('serviceWorker' in navigator)window.addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js')}catch(e){}});
