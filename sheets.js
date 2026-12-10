@@ -6,7 +6,7 @@ var KAT=['Jajan','Makan','Bensin','Belanja','Hiburan','Urgent','Keluarga','Inves
 var token=null,tokenExp=0,client=null,sheetIdCache=null;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function clientId(){return CFG.CLIENT_ID||lsGet('mt_client_id')||''}
+function clientId(){try{var q=new URLSearchParams(location.search).get('cid');if(q){lsSet('mt_client_id',q.trim());lsSet('mt_signed','0');history.replaceState(null,'',location.pathname)}}catch(e){}return CFG.CLIENT_ID||lsGet('mt_client_id')||''}
 function sid(){return lsGet('mt_sheet_id')||CFG.SPREADSHEET_ID}
 var API={
   clientId:clientId,
