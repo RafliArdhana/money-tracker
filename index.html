@@ -412,7 +412,7 @@ $('gbtn').onclick=function(){
 function boot(tries){
   if(!window.google||!google.accounts){if(tries>0)return setTimeout(function(){boot(tries-1)},300);setSync('err','Offline');if(!S.rows.length)showGate('Tidak bisa memuat layanan Google. Periksa koneksi.');return}
   if(!MT_API.clientId()){showGate();return}
-  if(MT_API.hasSession()){setSync('busy','Menyinkronkan...');MT_API.signIn(true).then(startSync).catch(function(){setSync('err','Perlu masuk lagi');showGate('Ketuk masuk untuk melanjutkan.')})}
+  if(MT_API.hasSession()){if(MT_API.signedIn()){startSync()}else{setSync('err','Ketuk layar untuk sinkron');var once=function(){document.removeEventListener('pointerdown',once,true);setSync('busy','Menyinkronkan...');MT_API.signIn(true).then(startSync).catch(function(){showGate('Ketuk masuk untuk melanjutkan.')})};document.addEventListener('pointerdown',once,true)}}
   else showGate();
 }
 boot(20);
