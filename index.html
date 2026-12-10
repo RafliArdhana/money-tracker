@@ -111,6 +111,15 @@ label{display:block;font-size:12px;color:var(--mute);margin:12px 0 6px;font-weig
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .hide{display:none!important}
 .note{color:var(--mute);font-size:13px;margin:6px 0 12px}
+.fade{position:fixed;left:0;right:0;bottom:0;height:150px;background:linear-gradient(rgba(8,48,31,0),#08301F 75%);pointer-events:none;z-index:9}
+nav::after{content:"";position:absolute;left:0;right:0;top:100%;height:140px;background:#fff}
+main{animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+button{transition:transform .12s ease}
+button:active{transform:scale(.96)}
+.sbox{margin-top:12px;border:0;box-shadow:0 6px 20px rgba(0,0,0,.12);border-radius:16px}
+.toast.act{pointer-events:auto}
+.toast .undo{border:0;background:none;color:#7CF0B5;font-weight:700;margin-left:12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -141,6 +150,7 @@ label{display:block;font-size:12px;color:var(--mute);margin:12px 0 6px;font-weig
   <div class="top"><div class="mnav"><button class="arrow" id="prev">&#8249;</button><div class="mt" id="mtitle">-</div><button class="arrow" id="next">&#8250;</button></div><span class="ttl" style="font-size:14px;font-weight:600;opacity:.85">Transaksi</span></div>
   <section class="card"><div class="lbl">Total bulan ini</div><div class="big" id="tTotal">Rp 0</div><div class="sub" id="tSub"></div></section>
   <section class="card" id="tCatCard"><div id="tCats"></div></section>
+  <input class="inp sbox" id="q" type="search" placeholder="🔍 Cari transaksi, mis. kopi" autocomplete="off">
   <div class="chead"><h2 id="listTitle">Transaksi</h2><button class="clear hide" id="clear">Tampilkan semua</button></div>
   <div id="tList"></div>
 </main>
@@ -164,6 +174,7 @@ label{display:block;font-size:12px;color:var(--mute);margin:12px 0 6px;font-weig
 </main>
 </div>
 
+<div class="fade"></div>
 <nav><div class="in">
   <button id="nHome" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button id="nTrans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Transaksi</button>
@@ -178,6 +189,7 @@ label{display:block;font-size:12px;color:var(--mute);margin:12px 0 6px;font-weig
   <h3 id="sheetTitle">Catat pengeluaran</h3>
   <label for="fAmt">Jumlah</label>
   <div class="amt"><span>Rp</span><input id="fAmt" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+  <div class="quick" id="qamt"><button type="button" data-add="5000">+5rb</button><button type="button" data-add="10000">+10rb</button><button type="button" data-add="20000">+20rb</button><button type="button" data-add="50000">+50rb</button></div>
   <div class="quick" id="quick"></div>
   <label for="fKet">Keterangan</label>
   <input class="inp" id="fKet" list="ketlist" autocomplete="off" placeholder="Contoh: Kopi">
@@ -186,6 +198,7 @@ label{display:block;font-size:12px;color:var(--mute);margin:12px 0 6px;font-weig
   <div class="pills" id="fJenis"></div>
   <label for="fTgl">Tanggal</label>
   <input class="inp" id="fTgl" type="date">
+  <div class="quick" id="qdate"><button type="button" data-d="0">Hari ini</button><button type="button" data-d="1">Kemarin</button></div>
   <div class="actions">
     <button class="btn del hide" id="fDel" aria-label="Hapus">&#128465;</button>
     <button class="btn pri" id="fSave">Simpan</button>
@@ -208,6 +221,7 @@ var S={rows:[],kategori:[],y:NOW.getFullYear(),m:NOW.getMonth(),yy:NOW.getFullYe
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function rp(n){return 'Rp '+Math.round(n).toLocaleString('id-ID')}
+function countTo(el,to){var from=+el.dataset.v||0;el.dataset.v=to;if(from===to){el.textContent=rp(to);return}var t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);el.textContent=rp(from+(to-from)*e);if(k<1)requestAnimationFrame(f)})(t0)}
 function pad(n){return (n<10?'0':'')+n}
 function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function todayStr(){return ds(new Date())}
@@ -215,7 +229,7 @@ function colorOf(c){if(COLORS[c])return COLORS[c];var i=S.kategori.indexOf(c);re
 function iconOf(c){return ICONS[c]||'💸'}
 function icBox(c){return '<span class="ic" style="background:'+colorOf(c)+'22">'+iconOf(c)+'</span>'}
 function api(name){var a=Array.prototype.slice.call(arguments,1);return MT_API[name].apply(null,a)}
-function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('on')},2200)}
+function toast(t,act,fn){var el=$('toast');el.innerHTML=esc(t)+(act?'<button class="undo" id="undoBtn">'+esc(act)+'</button>':'');el.classList.toggle('act',!!act);el.classList.add('on');if(act)$('undoBtn').onclick=function(){el.classList.remove('on');fn()};clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('on')},act?5000:2200)}
 
 function monthRows(y,m){var pre=y+'-'+pad(m+1)+'-';return S.rows.filter(function(r){return r.tanggal.indexOf(pre)===0})}
 function sumBy(rows){var o={},t=0;rows.forEach(function(r){o[r.jenis]=(o[r.jenis]||0)+r.jumlah;t+=r.jumlah});return {by:o,total:t}}
@@ -244,7 +258,7 @@ function renderHome(){
   $('greet').textContent=(h<11?'Selamat pagi,':h<15?'Selamat siang,':h<18?'Selamat sore,':'Selamat malam,');
   var rows=monthRows(y,m),sm=sumBy(rows);
   $('hMonth').textContent='· '+BLN[m]+' '+y;
-  $('hTotal').textContent=rp(sm.total);
+  countTo($('hTotal'),sm.total);
   var py=m===0?y-1:y,pm=m===0?11:m-1,prev=sumBy(monthRows(py,pm)).total;
   $('hSub').textContent=rows.length+' transaksi';
   var b=$('hBadge');
@@ -276,7 +290,7 @@ function renderTrans(){
   $('tCats').innerHTML=catRows(sm,true,S.cat);
   $('clear').classList.toggle('hide',!S.cat);
   $('listTitle').textContent=S.cat?('Transaksi · '+S.cat):'Transaksi';
-  var shown=S.cat?rows.filter(function(r){return r.jenis===S.cat}):rows;
+  var shown=S.cat?rows.filter(function(r){return r.jenis===S.cat}):rows;var qq=(S.q||'').toLowerCase();if(qq)shown=shown.filter(function(r){return r.ket.toLowerCase().indexOf(qq)>=0});
   if(!shown.length){$('tList').innerHTML='<div class="empty">Belum ada catatan di bulan ini.</div>';return}
   var groups={},order=[];shown.forEach(function(r){if(!groups[r.tanggal]){groups[r.tanggal]=[];order.push(r.tanggal)}groups[r.tanggal].push(r)});
   order.sort(function(a,b){return a<b?1:-1});var pend=pendMap();
@@ -340,13 +354,13 @@ function save(){
   if(!S.jenis){toast('Pilih jenis');return}
   if(!tgl){toast('Pilih tanggal');return}
   var t={id:S.editing?S.editing.id:'N'+Math.random().toString(36).slice(2,10),tanggal:tgl,ket:ket,jenis:S.jenis,jumlah:jumlah};
-  api('apiSave',t).then(function(){closeSheet();toast('Tersimpan');return load()}).catch(function(e){toast(e.message)});
+  api('apiSave',t).then(function(){closeSheet();try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}toast('Tersimpan ✓');return load()}).catch(function(e){toast(e.message)});
 }
 function del(){
   if(!S.editing)return;var id=S.editing.id;
   if(!S.confirmDel){S.confirmDel=true;$('fDel').textContent='Hapus?';$('fDel').style.flex='0 0 90px';setTimeout(function(){S.confirmDel=false;$('fDel').innerHTML='&#128465;';$('fDel').style.flex=''},2500);return}
   S.confirmDel=false;$('fDel').innerHTML='&#128465;';$('fDel').style.flex='';
-  api('apiDelete',id).then(function(){closeSheet();toast('Dihapus');return load()});
+  var gone=S.editing;api('apiDelete',id).then(function(){closeSheet();toast('Dihapus','Urungkan',function(){api('apiSave',gone).then(load)});return load()});
 }
 
 /* ---------- event ---------- */
@@ -383,6 +397,9 @@ $('bkExp').onclick=function(){
   a.href=URL.createObjectURL(blob);a.download='money-tracker-cadangan-'+todayStr()+'.txt';document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);toast('Cadangan diunduh');
 };
+$('q').oninput=function(){S.q=this.value;renderTrans()};
+$('qamt').onclick=function(e){var b=e.target.closest('[data-add]');if(!b)return;$('fAmt').value=fmtNum(parseNum($('fAmt').value)+(+b.dataset.add))};
+$('qdate').onclick=function(e){var b=e.target.closest('[data-d]');if(!b)return;var d=new Date();d.setDate(d.getDate()-(+b.dataset.d));$('fTgl').value=ds(d)};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&$('sheet').classList.contains('on')&&e.target.tagName==='INPUT'&&e.target.id!=='fTgl'){e.preventDefault();save()}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&!$('sheet').classList.contains('on'))load()});
 
