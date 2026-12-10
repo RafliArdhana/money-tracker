@@ -4,6 +4,7 @@ var CFG=window.MT_CONFIG||{};
 var SCOPE='https://www.googleapis.com/auth/spreadsheets';
 var KAT=['Jajan','Makan','Bensin','Belanja','Hiburan','Urgent','Keluarga','Investasi'];
 var token=null,tokenExp=0,client=null,sheetIdCache=null;
+try{token=localStorage.getItem('mt_tok');tokenExp=+localStorage.getItem('mt_exp')||0;if(Date.now()>=tokenExp-60000){token=null;tokenExp=0}}catch(e){}
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function clientId(){try{var q=new URLSearchParams(location.search).get('cid');if(q){lsSet('mt_client_id',q.trim());lsSet('mt_signed','0');history.replaceState(null,'',location.pathname)}}catch(e){}return CFG.CLIENT_ID||lsGet('mt_client_id')||''}
@@ -23,7 +24,7 @@ var API={
       }
       client.callback=function(r){
         if(r.error){rej(new Error(r.error_description||r.error));return}
-        token=r.access_token;tokenExp=Date.now()+(r.expires_in||3600)*1000;lsSet('mt_signed','1');res();
+        token=r.access_token;tokenExp=Date.now()+(r.expires_in||3600)*1000;lsSet('mt_signed','1');lsSet('mt_tok',token);lsSet('mt_exp',String(tokenExp));res();
       };
       client.error_callback=function(e){rej(new Error((e&&e.type)||'Login dibatalkan'))};
       client.requestAccessToken({prompt:silent?'':'select_account'});
@@ -36,7 +37,7 @@ function call(method,path,body){
   return ensure().then(function(){
     return fetch('https://sheets.googleapis.com/v4/spreadsheets/'+sid()+path,{method:method,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
   }).then(function(r){
-    if(r.status===401){token=null;throw new Error('Sesi habis, ketuk sinkron lagi')}
+    if(r.status===401){token=null;lsSet('mt_exp','0');throw new Error('Sesi habis, ketuk sinkron lagi')}
     return r.json().then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||('Error '+r.status));return j});
   });
 }
